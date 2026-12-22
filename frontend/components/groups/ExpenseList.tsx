@@ -6,6 +6,7 @@ interface ExpenseListProps {
   splits: ExpenseSplit[]
   members: Member[]
   currentUserId: string | null
+  totalSpent?: number
   onEdit: (
     expenseId: string,
     description: string,
@@ -28,6 +29,7 @@ export default function ExpenseList({
   splits,
   members,
   currentUserId,
+  totalSpent,
   onEdit,
   onDelete,
   displayNameFor,
@@ -95,6 +97,11 @@ export default function ExpenseList({
 
   const shortId = (uid: string) => uid?.slice(0, 8) || ''
 
+  const computedTotalSpent =
+    typeof totalSpent === 'number'
+      ? totalSpent
+      : Math.round(expenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0) * 100) / 100
+
   if (expenses.length === 0) {
     return (
       <div className="bg-white dark:bg-slate-900 shadow-xl rounded-2xl p-6 border border-blue-100 dark:border-slate-800 transition-colors">
@@ -102,7 +109,12 @@ export default function ExpenseList({
           className="text-2xl font-bold text-blue-700 dark:text-blue-400 mb-6 cursor-pointer flex items-center justify-between hover:text-blue-800 dark:hover:text-indigo-300 transition-colors"
           onClick={() => setIsExpanded(!isExpanded)}
         >
-          <span>Gastos</span>
+          <span className="flex items-center gap-3 flex-wrap">
+            <span>Gastos</span>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-slate-700">
+              Total: $0.00
+            </span>
+          </span>
           <span className="text-xl">{isExpanded ? '▼' : '▶'}</span>
         </h2>
         {isExpanded && <p className="text-gray-500 dark:text-slate-400 text-center">No hay gastos todavía</p>}
@@ -119,10 +131,13 @@ export default function ExpenseList({
         className="text-2xl font-bold text-blue-700 dark:text-blue-400 mb-6 cursor-pointer flex items-center justify-between hover:text-blue-800 dark:hover:text-indigo-300 transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
-        <span className="flex items-center gap-3">
+        <span className="flex items-center gap-3 flex-wrap">
           <span>Gastos</span>
           <span className="text-sm font-normal text-gray-500 dark:text-slate-400">
             ({expenses.length} en total)
+          </span>
+          <span className="text-sm font-bold px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 tabular-nums">
+            Total gastado: ${computedTotalSpent.toFixed(2)}
           </span>
           {isRefreshing && (
             <div className="flex items-center">

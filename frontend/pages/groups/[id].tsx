@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/router'
 import { supabase } from '../../lib/supabaseClient'
 import Layout from '../../components/Layout'
@@ -7,6 +7,7 @@ import { useExpenseOperations } from '../../lib/hooks/useExpenseOperations'
 import { useSettlementOperations } from '../../lib/hooks/useSettlementOperations'
 import { GroupService } from '../../lib/services/GroupService'
 import { InvitationService } from '../../lib/services/InvitationService'
+import { BalanceCalculator } from '../../lib/services/BalanceCalculator'
 import BalanceCard from '../../components/groups/BalanceCard'
 import ExpenseComposer from '../../components/groups/ExpenseComposer'
 import ExpenseList from '../../components/groups/ExpenseList'
@@ -32,6 +33,7 @@ interface GroupProps {
   initialExpenses: any[]
   initialSplits: any[]
   initialSettlements: any[]
+  initialInvitations: any[]
 }
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
@@ -43,11 +45,12 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   const groupId = context.params?.id as string
 
   // Pre-fetch paralelo de datos básicos
-  const [groupRes, membersRes, expensesRes, settlementsRes] = await Promise.all([
+  const [groupRes, membersRes, expensesRes, settlementsRes, invitationsRes] = await Promise.all([
     supabase.from('groups').select('*').eq('id', groupId).single(),
-    supabase.from('group_members').select('user_id, profiles(full_name, email)').eq('group_id', groupId),
+    supabase.from('group_members').select('user_id, profiles(full_name, email, is_guest)').eq('group_id', groupId),
     supabase.from('expenses').select(`id, description, amount, paid_by, group_id, created_at, profiles:paid_by ( full_name )`).eq('group_id', groupId).order('created_at', { ascending: false }),
     supabase.from('settlements').select('*').eq('group_id', groupId),
+    supabase.from('group_invitations').select('*').eq('group_id', groupId),
   ])
 
   if (groupRes.error) {
@@ -70,6 +73,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
       initialExpenses: expensesRes.data || [],
       initialSplits: splits,
       initialSettlements: settlementsRes.data || [],
+      initialInvitations: invitationsRes.data || [],
     },
   }
 }
@@ -81,18 +85,20 @@ export default function GroupDetail({
   initialExpenses,
   initialSplits,
   initialSettlements,
+  initialInvitations,
 }: GroupProps) {
   const router = useRouter()
   const { id } = router.query
   const groupId = typeof id === 'string' ? id : undefined
 
   // Hook personalizado para datos del grupo - Actualizado para aceptar datos iniciales
-  const { group, members, expenses, splits, settlements, balances, loading, isRefreshing, error, refresh } = useGroup(groupId, {
+  const { group, members, expenses, splits, settlements, invitations, balances, totalSpent, loading, isRefreshing, error, refresh } = useGroup(groupId, {
     group: initialGroup,
     members: initialMembers,
     expenses: initialExpenses,
     splits: initialSplits,
     settlements: initialSettlements,
+    invitations: initialInvitations,
   })
 
   // Usuario actual
@@ -126,6 +132,11 @@ export default function GroupDetail({
     settlements,
     members,
     currentUser?.id || null
+  )
+
+  const spendingTotals = useMemo(
+    () => BalanceCalculator.calculateSpendingTotals(expenses, splits, currentUser?.id || serverUser?.id || null),
+    [expenses, splits, currentUser?.id, serverUser?.id]
   )
 
   // Obtener usuario actual
@@ -189,8 +200,10 @@ export default function GroupDetail({
         }
       } else if (result.emailSent) {
         alert(result.message)
+        refresh(true)
       } else if (result.manualLink) {
         alert(`${result.message}. Comparte este link:\n${result.manualLink}`)
+        refresh(true)
       }
     } catch (err) {
       console.error(err)
@@ -198,6 +211,49 @@ export default function GroupDetail({
     } finally {
       setInviting(false)
     }
+  }
+
+  // Asociar email a un usuario creado sin mail (guest) y enviar invitación
+  const handleInviteGuest = async (guestUserId: string, email: string) => {
+    if (!currentUser || !groupId) return
+    const cleanEmail = email.trim().toLowerCase()
+
+    const isAlreadyMember = members.some(m => {
+      const memberEmail = m.profiles?.email?.toLowerCase().trim()
+      return memberEmail === cleanEmail
+    })
+
+    if (isAlreadyMember) {
+      alert('Este email ya pertenece a un miembro del grupo: ' + cleanEmail)
+      return
+    }
+
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL as string) || (typeof window !== 'undefined' ? window.location.origin : '')
+    const invitedByName = members.find(m => m.user_id === currentUser.id)?.profiles?.full_name || currentUser.email || 'Alguien'
+    const groupName = group?.name || 'un grupo'
+
+    const invitationService = new InvitationService()
+    const result = await invitationService.inviteGuest(
+      groupId,
+      guestUserId,
+      cleanEmail,
+      currentUser.id,
+      siteUrl,
+      invitedByName,
+      groupName
+    )
+
+    if (!result.ok) {
+      alert(result.message)
+      return
+    }
+
+    if (result.emailSent) {
+      alert(result.message)
+    } else if (result.manualLink) {
+      alert(`${result.message}.\nComparte este link:\n${result.manualLink}`)
+    }
+    refresh(true)
   }
 
   // Agregar invitado (guest user)
@@ -359,6 +415,7 @@ export default function GroupDetail({
         <GroupHeader
           group={group}
           currentUserId={currentUser?.id || null}
+          spendingTotals={spendingTotals}
           onLeave={leaveGroup}
           onDelete={deleteGroup}
         />
@@ -369,8 +426,10 @@ export default function GroupDetail({
           <div className="grid grid-cols-2 lg:grid-cols-1 gap-4 lg:space-y-6">
             <MemberList
               members={members}
+              invitations={invitations}
               currentUserId={currentUser?.id || null}
               onInvite={handleInvite}
+              onInviteGuest={handleInviteGuest}
               onAddGuest={handleAddGuest}
               onRemoveGuest={handleRemoveGuest}
               inviting={inviting}
@@ -399,6 +458,7 @@ export default function GroupDetail({
               splits={splits}
               members={members}
               currentUserId={currentUser?.id || null}
+              totalSpent={totalSpent}
               onEdit={updateExpense}
               onDelete={deleteExpense}
               displayNameFor={displayNameFor}

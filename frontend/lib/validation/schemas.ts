@@ -65,6 +65,14 @@ export const inviteSchema = z.object({
   invited_by: z.string().uuid('ID de invitador inválido')
 })
 
+// Schema para asociar email e invitar a un usuario guest existente
+export const inviteGuestSchema = z.object({
+  email: emailSchema,
+  group_id: z.string().uuid('ID de grupo inválido'),
+  guest_user_id: z.string().uuid('ID de invitado inválido'),
+  invited_by: z.string().uuid('ID de invitador inválido')
+})
+
 // Schema para crear grupos
 export const createGroupSchema = z.object({
   name: z.string().min(1, 'El nombre es requerido').max(100, 'Nombre muy largo'),

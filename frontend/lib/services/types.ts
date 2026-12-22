@@ -11,8 +11,29 @@ export interface Member {
   user_id: string
   profiles?: {
     full_name: string
-    email?: string
+    email?: string | null
+    is_guest?: boolean
   }
+}
+
+export interface GroupInvitation {
+  id: string
+  group_id: string
+  invited_email: string
+  invited_by: string
+  status: 'pending' | 'accepted' | 'rejected'
+  token: string
+  created_at?: string
+  expires_at?: string
+  accepted_at?: string | null
+  guest_user_id?: string | null
+}
+
+export interface GroupSpendingTotals {
+  totalSpent: number
+  expensesCount: number
+  userShare: number
+  userPaid: number
 }
 
 export interface Expense {

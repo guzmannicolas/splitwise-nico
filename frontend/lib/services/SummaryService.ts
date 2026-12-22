@@ -11,6 +11,7 @@ export interface GlobalSummary {
     owedByMe: number
     owedToMe: number
     net: number
+    totalSpent: number
   }>
 }
 
@@ -45,6 +46,7 @@ export class SummaryService {
       .from('expenses')
       .select(`
         id,
+        amount,
         group_id,
         paid_by,
         groups:group_id(name),
@@ -83,15 +85,17 @@ function round2(n: number) {
  * Extraída para facilitar pruebas unitarias sin dependencia de Supabase.
  */
 export function computeSummaryFromExpenses(userId: string, expenses: any[], settlements: any[] = []) {
-  const groupBalances = new Map<string, { group_id: string; group_name: string; owedByMe: number; owedToMe: number }>()
+  const groupBalances = new Map<string, { group_id: string; group_name: string; owedByMe: number; owedToMe: number; totalSpent: number }>()
 
   // A) Sumar obligaciones según gastos y divisiones
   for (const exp of expenses) {
     const group_id = exp.group_id
     const group_name = exp.groups?.name || 'Grupo'
     const splits = exp.expense_splits || []
+    const expenseAmount = Number(exp.amount) || 0
 
-    const current = groupBalances.get(group_id) || { group_id, group_name, owedByMe: 0, owedToMe: 0 }
+    const current = groupBalances.get(group_id) || { group_id, group_name, owedByMe: 0, owedToMe: 0, totalSpent: 0 }
+    current.totalSpent += expenseAmount
 
     if (exp.paid_by === userId) {
       // Si YO pagué el gasto, sumo lo que los DEMÁS me deben (excluyendo mi propia cuota)
@@ -151,6 +155,7 @@ export function computeSummaryFromExpenses(userId: string, expenses: any[], sett
     owedByMe = round2(owedByMe)
     owedToMe = round2(owedToMe)
     const net = round2(owedToMe - owedByMe)
+    const totalSpent = round2(g.totalSpent)
 
     totalOwedByMe += owedByMe
     totalOwedToMe += owedToMe
@@ -160,7 +165,8 @@ export function computeSummaryFromExpenses(userId: string, expenses: any[], sett
       group_name: g.group_name,
       owedByMe,
       owedToMe,
-      net
+      net,
+      totalSpent
     }
   })
 

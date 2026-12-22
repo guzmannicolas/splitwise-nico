@@ -1,5 +1,5 @@
 import { supabase } from '../supabaseClient'
-import type { Group, Member } from './types'
+import type { Group, Member, GroupInvitation } from './types'
 
 /**
  * Servicio para manejar operaciones relacionadas con grupos
@@ -27,7 +27,7 @@ export class GroupService {
       .from('group_members')
       .select(`
         user_id,
-        profiles:user_id ( full_name, email )
+        profiles:user_id ( full_name, email, is_guest )
       `)
       .eq('group_id', groupId)
 
@@ -57,6 +57,24 @@ export class GroupService {
   }
 
   /**
+   * Asocia un email a un miembro invitado (sin mail) y crea/renueva su invitación
+   */
+  static async inviteGuestMember(
+    groupId: string,
+    guestUserId: string,
+    email: string
+  ): Promise<{ data: GroupInvitation | null; error: any }> {
+    const { data, error } = await supabase.rpc('invite_guest_member', {
+      p_group_id: groupId,
+      p_guest_user_id: guestUserId,
+      p_email: email.toLowerCase().trim()
+    })
+
+    const invitation = Array.isArray(data) ? data[0] : data
+    return { data: (invitation as GroupInvitation) || null, error }
+  }
+
+  /**
    * Verifica si un usuario es miembro del grupo
    */
   static async isMember(groupId: string, userId: string): Promise<boolean> {
@@ -73,12 +91,12 @@ export class GroupService {
   /**
    * Obtiene todas las invitaciones de un grupo
    */
-  static async getGroupInvitations(groupId: string): Promise<{ data: any[] | null; error: any }> {
+  static async getGroupInvitations(groupId: string): Promise<{ data: GroupInvitation[] | null; error: any }> {
     const { data, error } = await supabase
       .from('group_invitations')
       .select('*')
       .eq('group_id', groupId)
 
-    return { data, error }
+    return { data: (data as GroupInvitation[]) || null, error }
   }
 }

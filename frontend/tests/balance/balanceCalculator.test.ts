@@ -81,4 +81,32 @@ describe('BalanceCalculator adjusted payer logic', () => {
     expect(map[payer]).toBe(300) // 500 owed - 200 received
     expect(map[debtor]).toBe(-300)
   })
+
+  it('calculates total spent and user spending totals accurately', () => {
+    const u1 = uid(1)
+    const u2 = uid(2)
+    const u3 = uid(3)
+
+    const expenses: Expense[] = [
+      { id: 'e1', description: 'Cena', amount: 90, paid_by: u1, created_at: new Date().toISOString() },
+      { id: 'e2', description: 'Taxi', amount: 30, paid_by: u2, created_at: new Date().toISOString() }
+    ]
+
+    const splits: ExpenseSplit[] = [
+      { expense_id: 'e1', user_id: u2, amount: 30 },
+      { expense_id: 'e1', user_id: u3, amount: 30 },
+      { expense_id: 'e2', user_id: u1, amount: 10 },
+      { expense_id: 'e2', user_id: u3, amount: 10 }
+    ]
+
+    expect(BalanceCalculator.calculateTotalSpent(expenses)).toBe(120)
+
+    const u1Totals = BalanceCalculator.calculateSpendingTotals(expenses, splits, u1)
+    expect(u1Totals).toEqual({
+      totalSpent: 120,
+      expensesCount: 2,
+      userShare: 40, // 30 de la cena + 10 del taxi
+      userPaid: 90
+    })
+  })
 })

@@ -1,10 +1,64 @@
-import type { Member, Expense, ExpenseSplit, Settlement, Balance } from './types'
+import type { Member, Expense, ExpenseSplit, Settlement, Balance, GroupSpendingTotals } from './types'
 
 /**
  * Calculadora de balances
  * Responsabilidad única: Lógica de cálculo de deudas y balances
  */
 export class BalanceCalculator {
+  /**
+   * Calcula el monto total gastado en el grupo (suma de todos los gastos, sin contar liquidaciones)
+   */
+  static calculateTotalSpent(expenses: Expense[]): number {
+    const total = expenses.reduce((acc, exp) => acc + (Number(exp.amount) || 0), 0)
+    return Math.round(total * 100) / 100
+  }
+
+  /**
+   * Calcula métricas de gasto del grupo y del usuario actual:
+   * - totalSpent: suma de todos los gastos del grupo
+   * - expensesCount: cantidad de gastos registrados
+   * - userShare: parte real que le corresponde al usuario de los gastos del grupo
+   * - userPaid: total desembolsado directamente por el usuario
+   */
+  static calculateSpendingTotals(
+    expenses: Expense[],
+    splits: ExpenseSplit[],
+    userId?: string | null
+  ): GroupSpendingTotals {
+    let totalSpent = 0
+    let userShare = 0
+    let userPaid = 0
+
+    for (const expense of expenses) {
+      const amount = Number(expense.amount) || 0
+      totalSpent += amount
+
+      if (!userId) continue
+
+      const expenseSplits = splits.filter(s => s.expense_id === expense.id)
+      if (expense.paid_by === userId) {
+        userPaid += amount
+        // Como expense_splits solo almacena lo que deben los NO pagadores,
+        // la cuota propia del pagador es el total del gasto menos los splits de los demás.
+        const othersOwed = expenseSplits.reduce((acc, s) => acc + (Number(s.amount) || 0), 0)
+        userShare += Math.max(0, amount - othersOwed)
+      } else {
+        const mySplit = expenseSplits.find(s => s.user_id === userId)
+        if (mySplit) {
+          userShare += Number(mySplit.amount) || 0
+        }
+      }
+    }
+
+    const round2 = (n: number) => Math.round(n * 100) / 100
+
+    return {
+      totalSpent: round2(totalSpent),
+      expensesCount: expenses.length,
+      userShare: round2(userShare),
+      userPaid: round2(userPaid)
+    }
+  }
   /**
    * Calcula los balances de todos los miembros del grupo
    */

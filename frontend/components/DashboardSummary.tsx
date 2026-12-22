@@ -58,6 +58,12 @@ export default function DashboardSummary({ summary, loading }: Props) {
                         <div className="mt-1 text-blue-500 dark:text-blue-400">👥</div>
                         <div>
                           <p className="text-lg font-semibold text-gray-900 dark:text-slate-100 leading-none">{g.group_name}</p>
+                          <p className="text-xs text-gray-500 dark:text-slate-400 mt-1.5">
+                            Total gastado en el grupo:{' '}
+                            <span className="font-semibold text-gray-700 dark:text-slate-300">
+                              ${(g.totalSpent ?? 0).toFixed(2)}
+                            </span>
+                          </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">

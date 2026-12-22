@@ -34,29 +34,38 @@ export default function GroupsPanel({ groups, loading, summary, onCreateGroup }:
         </div>
       ) : groups.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {groups.map(group => (
-            <div
-              key={group.id}
-              className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-800 dark:to-slate-700 border border-blue-200 dark:border-slate-600 rounded-xl p-5 hover:shadow-lg cursor-pointer transition-all duration-200"
-              onClick={() => (window.location.href = `/groups/${group.id}`)}
-            >
-              <h3 className="font-bold text-lg text-blue-800 dark:text-slate-100">{group.name}</h3>
-              {group.description && (
-                <p className="text-gray-600 dark:text-slate-300 text-sm mt-2">{group.description}</p>
-              )}
-              {summary?.byGroup.find(g => g.group_id === group.id) && (
-                <p
-                  className={`text-sm font-bold mt-3 ${
-                    (summary.byGroup.find(g => g.group_id === group.id)?.net || 0) >= 0
-                      ? 'text-green-600 dark:text-green-500'
-                      : 'text-red-600 dark:text-red-500'
-                  }`}
-                >
-                  Balance: {(summary.byGroup.find(g => g.group_id === group.id)?.net || 0).toFixed(2)}
-                </p>
-              )}
-            </div>
-          ))}
+          {groups.map(group => {
+            const groupSummary = summary?.byGroup.find(g => g.group_id === group.id)
+            const totalGroupSpent = groupSummary?.totalSpent ?? 0
+            return (
+              <div
+                key={group.id}
+                className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-800 dark:to-slate-700 border border-blue-200 dark:border-slate-600 rounded-xl p-5 hover:shadow-lg cursor-pointer transition-all duration-200"
+                onClick={() => (window.location.href = `/groups/${group.id}`)}
+              >
+                <h3 className="font-bold text-lg text-blue-800 dark:text-slate-100">{group.name}</h3>
+                {group.description && (
+                  <p className="text-gray-600 dark:text-slate-300 text-sm mt-2">{group.description}</p>
+                )}
+                <div className="mt-3 pt-3 border-t border-blue-200/60 dark:border-slate-600/60 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="text-gray-700 dark:text-slate-300 font-medium">
+                    Total gastado: <strong className="text-blue-800 dark:text-blue-300">${totalGroupSpent.toFixed(2)}</strong>
+                  </span>
+                  {groupSummary && (
+                    <span
+                      className={`font-bold ${
+                        groupSummary.net >= 0
+                          ? 'text-green-600 dark:text-green-400'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      Balance: {groupSummary.net >= 0 ? `+$${groupSummary.net.toFixed(2)}` : `-$${Math.abs(groupSummary.net).toFixed(2)}`}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )
+          })}
         </div>
       ) : (
         <p className="text-gray-400 dark:text-slate-500 text-center py-8">No hay grupos todavía</p>
