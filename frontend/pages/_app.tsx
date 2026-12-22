@@ -3,6 +3,7 @@ import type { AppProps } from 'next/app'
 import Head from 'next/head'
 import Script from 'next/script'
 import { useEffect } from 'react'
+import { GlobalLoadingProvider } from '../components/ui/GlobalLoadingProvider'
 
 export default function App({ Component, pageProps }: AppProps) {
   // Registrar Service Worker para PWA
@@ -68,7 +69,9 @@ export default function App({ Component, pageProps }: AppProps) {
           `,
         }}
       />
-      <Component {...pageProps} />
+      <GlobalLoadingProvider>
+        <Component {...pageProps} />
+      </GlobalLoadingProvider>
     </>
   )
 }

@@ -1,5 +1,7 @@
 import React from 'react'
+import { useRouter } from 'next/router'
 import type { GlobalSummary } from '../../lib/services/SummaryService'
+import { GroupsPanelSkeleton } from '../ui/Skeletons'
 
 type Group = {
   id: string
@@ -15,6 +17,7 @@ type Props = {
 }
 
 export default function GroupsPanel({ groups, loading, summary, onCreateGroup }: Props) {
+  const router = useRouter()
   return (
     <div className="bg-white dark:bg-slate-900 shadow-xl rounded-2xl p-6 border border-blue-100 dark:border-slate-800">
       <div className="flex items-center justify-between mb-6">
@@ -29,9 +32,7 @@ export default function GroupsPanel({ groups, loading, summary, onCreateGroup }:
         )}
       </div>
       {loading ? (
-        <div className="text-center py-8">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-blue-500 mx-auto"></div>
-        </div>
+        <GroupsPanelSkeleton />
       ) : groups.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {groups.map(group => {
@@ -41,7 +42,7 @@ export default function GroupsPanel({ groups, loading, summary, onCreateGroup }:
               <div
                 key={group.id}
                 className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-800 dark:to-slate-700 border border-blue-200 dark:border-slate-600 rounded-xl p-5 hover:shadow-lg cursor-pointer transition-all duration-200"
-                onClick={() => (window.location.href = `/groups/${group.id}`)}
+                onClick={() => router.push(`/groups/${group.id}`)}
               >
                 <h3 className="font-bold text-lg text-blue-800 dark:text-slate-100">{group.name}</h3>
                 {group.description && (

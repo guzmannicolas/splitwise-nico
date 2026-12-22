@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useRouter } from 'next/router'
 import Layout from '../components/Layout'
+import { ProfileSkeleton } from '../components/ui/Skeletons'
 
 export default function Profile() {
   const router = useRouter()
@@ -77,9 +78,7 @@ export default function Profile() {
   if (loading) {
     return (
       <Layout>
-        <div className="flex items-center justify-center min-h-[80vh]">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-blue-500 dark:border-blue-400"></div>
-        </div>
+        <ProfileSkeleton />
       </Layout>
     )
   }

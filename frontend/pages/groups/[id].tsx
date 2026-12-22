@@ -8,6 +8,8 @@ import { useSettlementOperations } from '../../lib/hooks/useSettlementOperations
 import { GroupService } from '../../lib/services/GroupService'
 import { InvitationService } from '../../lib/services/InvitationService'
 import { BalanceCalculator } from '../../lib/services/BalanceCalculator'
+import { GroupDetailSkeleton } from '../../components/ui/Skeletons'
+import { useGlobalLoading } from '../../components/ui/GlobalLoadingProvider'
 import BalanceCard from '../../components/groups/BalanceCard'
 import ExpenseComposer from '../../components/groups/ExpenseComposer'
 import ExpenseList from '../../components/groups/ExpenseList'
@@ -107,6 +109,7 @@ export default function GroupDetail({
   // UI estado
   const [inviting, setInviting] = useState(false)
   const [showBalanceDetails, setShowBalanceDetails] = useState(false)
+  const { startLoading, stopLoading } = useGlobalLoading()
 
   // Hook para operaciones de gastos
   const memberIds = members.map(m => m.user_id)
@@ -365,13 +368,26 @@ export default function GroupDetail({
     }
   }
 
+  useEffect(() => {
+    if (isRefreshing || creating || creatingSettlement || inviting) {
+      startLoading(
+        creating
+          ? 'Guardando gasto...'
+          : creatingSettlement
+            ? 'Registrando pago...'
+            : inviting
+              ? 'Enviando invitación...'
+              : 'Actualizando grupo...'
+      )
+      return () => stopLoading()
+    }
+  }, [isRefreshing, creating, creatingSettlement, inviting, startLoading, stopLoading])
+
   // Estados de carga y error
   if (loading) {
     return (
       <Layout>
-        <div className="max-w-6xl mx-auto p-4">
-          <p className="text-center text-gray-500">Cargando grupo...</p>
-        </div>
+        <GroupDetailSkeleton />
       </Layout>
     )
   }

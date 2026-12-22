@@ -1,6 +1,7 @@
 import React from 'react'
 import { useRouter } from 'next/router'
 import type { GlobalSummary } from '../lib/services/SummaryService'
+import { DashboardSummarySkeleton } from './ui/Skeletons'
 
 type Props = {
   summary: GlobalSummary | null
@@ -9,12 +10,15 @@ type Props = {
 
 export default function DashboardSummary({ summary, loading }: Props) {
   const router = useRouter()
+
+  if (loading) {
+    return <DashboardSummarySkeleton />
+  }
+
   return (
     <div className="bg-gradient-to-br from-white to-blue-50 dark:from-slate-900 dark:to-slate-800 shadow-xl rounded-2xl p-6 border border-blue-100 dark:border-slate-700">
       <h2 className="text-2xl font-bold text-blue-700 dark:text-blue-400 mb-6">Resumen General</h2>
-      {loading ? (
-        <p className="text-gray-500 dark:text-slate-400">Cargando resumen...</p>
-      ) : !summary ? (
+      {!summary ? (
         <p className="text-gray-400 dark:text-slate-500">Sin datos de resumen</p>
       ) : (
         <>
